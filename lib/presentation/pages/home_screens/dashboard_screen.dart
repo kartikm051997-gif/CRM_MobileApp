@@ -2,7 +2,7 @@ import 'package:crm_draivfmobileapp/core/constatnts/colors.dart';
 import 'package:crm_draivfmobileapp/core/constatnts/font_types.dart';
 import 'package:flutter/material.dart';
 import '../../../core/constatnts/images.dart';
-import '../chart_screen.dart';
+import 'chart_screen.dart';
 import '../login/login_screen.dart';
 import 'package:fl_chart/fl_chart.dart';
 
@@ -161,6 +161,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  /// ✅ Drawer Widget (Cleaned)
   Widget _buildDrawer(BuildContext context) {
     return Drawer(
       child: Container(
@@ -212,7 +213,69 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
               ),
             ),
+
+            ExpansionTile(
+              leading: const Icon(Icons.dashboard, color: Colors.white),
+              title: _drawerText("Dashboard"),
+              trailing: const Icon(Icons.arrow_drop_down, color: Colors.white),
+              children: [
+                _buildSubMenuItem(
+                  title: "Main Dashboard",
+                  onTap: () => Navigator.pop(context),
+                ),
+                _buildSubMenuItem(
+                  title: "Tele Dashboard",
+                  onTap: () => Navigator.pop(context),
+                ),
+              ],
+            ),
+
+            ExpansionTile(
+              leading: const Icon(Icons.call, color: Colors.white),
+              title: _drawerText("Leads"),
+              trailing: const Icon(Icons.arrow_drop_down, color: Colors.white),
+              children: [
+                _buildSubMenuItem(
+                  title: "Domestic Leads",
+                  onTap: () => Navigator.pop(context),
+                ),
+                _buildSubMenuItem(
+                  title: "International Leads",
+                  onTap: () => Navigator.pop(context),
+                ),
+              ],
+            ),
+
+            ExpansionTile(
+              leading: const Icon(Icons.leaderboard, color: Colors.white),
+              title: _drawerText("Donor Leads"),
+              trailing: const Icon(Icons.arrow_drop_down, color: Colors.white),
+              children: [
+                _buildSubMenuItem(
+                  title: "Donor Leads",
+                  onTap: () => Navigator.pop(context),
+                ),
+                _buildSubMenuItem(
+                  title: "Donor Leads New",
+                  onTap: () => Navigator.pop(context),
+                ),
+              ],
+            ),
+
+            _buildDrawerItem(
+              icon: Icons.school,
+              title: "Course",
+              onTap: () => Navigator.pop(context),
+            ),
+            _buildDrawerItem(
+              icon: Icons.person,
+              title: "Enquiry",
+              onTap: () => Navigator.pop(context),
+            ),
+
             Divider(color: Colors.white.withOpacity(0.3)),
+
+            // Logout Button
             _buildDrawerItem(
               icon: Icons.logout,
               title: "Logout",
@@ -222,8 +285,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
               },
               isLogout: true,
             ),
+            const SizedBox(height: 20),
           ],
         ),
+      ),
+    );
+  }
+
+  /// ✅ Drawer Item Widget
+  Text _drawerText(String title) {
+    return Text(
+      title,
+      style: TextStyle(
+        color: Colors.white,
+        fontFamily: MyFonts.poppins,
+        fontSize: 16,
       ),
     );
   }
@@ -246,6 +322,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
           color: isLogout ? Colors.redAccent : Colors.white,
           fontFamily: MyFonts.poppins,
           fontSize: 16,
+        ),
+      ),
+      onTap: onTap,
+    );
+  }
+
+  Widget _buildSubMenuItem({
+    required String title,
+    required VoidCallback onTap,
+  }) {
+    return ListTile(
+      contentPadding: const EdgeInsets.only(left: 72, right: 16),
+      dense: true,
+      title: Text(
+        title,
+        style: TextStyle(
+          color: Colors.white.withOpacity(0.9),
+          fontFamily: MyFonts.poppins,
+          fontSize: 15,
         ),
       ),
       onTap: onTap,

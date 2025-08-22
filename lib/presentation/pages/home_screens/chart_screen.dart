@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
-import '../../../core/constatnts/font_types.dart';
-import '../../../core/constatnts/colors.dart';
+import '../../../../core/constatnts/font_types.dart';
+import '../../../../core/constatnts/colors.dart';
 
 class ChartDetailsScreen extends StatelessWidget {
   final int chartIndex;
