@@ -2,9 +2,16 @@ import 'package:crm_draivfmobileapp/core/constatnts/colors.dart';
 import 'package:crm_draivfmobileapp/core/constatnts/font_types.dart';
 import 'package:flutter/material.dart';
 import '../../../core/constatnts/images.dart';
+import 'chart1_screen.dart';
+import 'chart2_screen.dart';
+import 'chart3_screen.dart';
+import 'chart4_screen.dart';
+import 'chart5_screen.dart';
+import 'chart6_screen.dart';
+import 'chart7_screen.dart';
+import 'chart8_screen.dart';
 import 'chart_screen.dart';
 import '../login/login_screen.dart';
-import 'package:fl_chart/fl_chart.dart';
 
 class DashboardScreen extends StatefulWidget {
   final String userEmail;
@@ -16,44 +23,17 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  final List<String> zones = [
-    "Chennai",
-    "Karnataka",
-    "Central TN",
-    "Kerala",
-    "South TN",
-    "West1 TN",
-    "AP & Vellore",
-    "West2 TN",
-    "International",
-    "Not Specified",
+  final List<Widget> chartPages = [
+    Chart1Screen(),
+    Chart2Screen(),
+    Chart3Screen(),
+    Chart4Screen(),
+    Chart5Screen(),
+    Chart6Screen(),
+    Chart7Screen(),
+    Chart8Screen(),
   ];
 
-  final List<int> targetLeads = [
-    1950,
-    1201,
-    1500,
-    1577,
-    600,
-    1400,
-    1200,
-    1000,
-    0,
-    0,
-  ];
-
-  final List<int> actualLeads = [
-    1200,
-    951,
-    1577,
-    1500,
-    392,
-    1004,
-    633,
-    460,
-    3,
-    573,
-  ];
 
   void _logout(BuildContext context) {
     Navigator.pushAndRemoveUntil(
@@ -61,29 +41,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
       MaterialPageRoute(builder: (context) => const LoginScreen()),
           (route) => false,
     );
-  }
-
-  List<BarChartGroupData> _generateBarGroups() {
-    return List.generate(zones.length, (index) {
-      return BarChartGroupData(
-        x: index,
-        barsSpace: 4,
-        barRods: [
-          BarChartRodData(
-            toY: targetLeads[index].toDouble(),
-            color: Colors.orange,
-            width: 14,
-            borderRadius: BorderRadius.circular(4),
-          ),
-          BarChartRodData(
-            toY: actualLeads[index].toDouble(),
-            color: Colors.deepOrange,
-            width: 14,
-            borderRadius: BorderRadius.circular(4),
-          ),
-        ],
-      );
-    });
   }
 
   @override
@@ -110,17 +67,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
             const SizedBox(height: 10),
 
-            // ✅ 8 Chart Buttons
+            /// ✅ 8 Chart Buttons
             GridView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2, // Two buttons per row
+                crossAxisCount: 2,
                 crossAxisSpacing: 12,
                 mainAxisSpacing: 12,
                 childAspectRatio: 1.6,
               ),
-              itemCount: 8,
+              itemCount: chartPages.length,
               itemBuilder: (context, index) {
                 return ElevatedButton(
                   style: ElevatedButton.styleFrom(
@@ -133,14 +90,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   onPressed: () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(
-                        builder: (context) => ChartDetailsScreen(
-                          chartIndex: index,
-                          zones: zones,
-                          targetLeads: targetLeads,
-                          actualLeads: actualLeads,
-                        ),
-                      ),
+                      MaterialPageRoute(builder: (context) => chartPages[index]),
                     );
                   },
                   child: Text(
@@ -154,14 +104,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                 );
               },
-            ),
-          ],
+            ),          ],
         ),
       ),
     );
   }
 
-  /// ✅ Drawer Widget (Cleaned)
+  /// ✅ Drawer Widget
   Widget _buildDrawer(BuildContext context) {
     return Drawer(
       child: Container(
@@ -213,7 +162,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
               ),
             ),
-
             ExpansionTile(
               leading: const Icon(Icons.dashboard, color: Colors.white),
               title: _drawerText("Dashboard"),
@@ -229,7 +177,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
               ],
             ),
-
             ExpansionTile(
               leading: const Icon(Icons.call, color: Colors.white),
               title: _drawerText("Leads"),
@@ -245,7 +192,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
               ],
             ),
-
             ExpansionTile(
               leading: const Icon(Icons.leaderboard, color: Colors.white),
               title: _drawerText("Donor Leads"),
@@ -261,7 +207,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
               ],
             ),
-
             _buildDrawerItem(
               icon: Icons.school,
               title: "Course",
@@ -272,10 +217,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               title: "Enquiry",
               onTap: () => Navigator.pop(context),
             ),
-
             Divider(color: Colors.white.withOpacity(0.3)),
-
-            // Logout Button
             _buildDrawerItem(
               icon: Icons.logout,
               title: "Logout",
@@ -292,7 +234,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  /// ✅ Drawer Item Widget
   Text _drawerText(String title) {
     return Text(
       title,

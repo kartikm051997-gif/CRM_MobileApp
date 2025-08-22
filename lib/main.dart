@@ -1,6 +1,7 @@
 import 'package:crm_draivfmobileapp/presentation/pages/login/login_screen.dart'
     show LoginScreen;
 import 'package:crm_draivfmobileapp/presentation/pages/login/login_view_model.dart';
+import 'package:crm_draivfmobileapp/presentation/pages/splash_screens/splash_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -22,7 +23,7 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Flutter Demo',
-      home: const LoginScreen(),
+      home: const SplashScreen(),
     );
   }
 }
