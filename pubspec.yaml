@@ -37,6 +37,12 @@ dependencies:
   provider: ^6.1.5+1
   fl_chart: ^0.68.0
   google_fonts: ^6.3.0
+  intl: ^0.18.1
+  dropdown_search: ^5.0.6
+  syncfusion_flutter_charts: ^26.2.10
+  dropdown_button2: ^2.3.9
+  # use latest from pub.dev
+
 
 
 

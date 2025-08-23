@@ -1,78 +1,398 @@
+import 'package:crm_draivfmobileapp/core/constatnts/colors.dart';
+import 'package:crm_draivfmobileapp/core/constatnts/font_types.dart';
+import 'package:crm_draivfmobileapp/core/constatnts/text_dart.dart';
+import 'package:dropdown_search/dropdown_search.dart';
 import 'package:flutter/material.dart';
-import 'package:fl_chart/fl_chart.dart';
-import '../../../../core/constatnts/colors.dart';
-import '../../../../core/constatnts/font_types.dart';
+import 'package:syncfusion_flutter_charts/charts.dart';
 
-class Chart1Screen extends StatelessWidget {
-  Chart1Screen({super.key});
+class Chart1Screen extends StatefulWidget {
+  const Chart1Screen({super.key});
 
+  @override
+  State<Chart1Screen> createState() => _Chart1ScreenState();
+}
+
+class _Chart1ScreenState extends State<Chart1Screen> {
+  // ----- sample data -----
   final List<String> zones = [
-    "Chennai", "Karnataka", "Central TN", "Kerala", "South TN",
-    "West1 TN", "AP & Vellore", "West2 TN"
+    "Chennai",
+    "Karnataka",
+    "Central TN",
+    "Kerala",
+    "South TN",
+    "West1 TN",
+    "AP & Vellore",
+    "West2 TN",
+  ];
+  final List<int> targetLeads = [1950, 1201, 1500, 1577, 600, 1400, 1200, 1000];
+  final List<int> actualLeads = [1245, 981, 1635, 1500, 401, 1064, 673, 507];
+
+  final List<String> sources = [
+    "Google Ads",
+    "Facebook",
+    "Instagram",
+    "LinkedIn",
+    "YouTube",
+    "Twitter",
+    "Email Campaign",
+    "Referral",
+    "Organic Search",
+    "Website",
+    "Events",
+    "Others",
   ];
 
-  final List<int> targetLeads = [1950, 1201, 1500, 1577, 600, 1400, 1200, 1000];
-  final List<int> actualLeads = [1200, 951, 1577, 1500, 392, 1004, 633, 460];
+  // ----- UI state -----
+  String? selectedSource;
+  DateTimeRange? selectedDateRange;
 
-  List<BarChartGroupData> _generateBarGroups() {
-    return List.generate(zones.length, (index) {
-      return BarChartGroupData(
-        x: index,
-        barsSpace: 4,
-        barRods: [
-          BarChartRodData(
-            toY: targetLeads[index].toDouble(),
-            color: Colors.orange,
-            width: 14,
-            borderRadius: BorderRadius.circular(6),
-          ),
-          BarChartRodData(
-            toY: actualLeads[index].toDouble(),
-            color: Colors.deepOrange,
-            width: 14,
-            borderRadius: BorderRadius.circular(6),
-          ),
-        ],
-      );
+  // ----- chart controllers to trigger animation -----
+  ChartSeriesController? _targetCtrl;
+  ChartSeriesController? _actualCtrl;
+
+  // when true we draw zero-height bars, then switch back to real values
+  bool _zeroPhase = false;
+
+  // Build the zone rows used by the chart
+  List<_ZoneRow> _buildRows({required bool zeroPhase}) {
+    return List.generate(zones.length, (i) {
+      final t = zeroPhase ? 0.0 : targetLeads[i].toDouble();
+      final a = zeroPhase ? 0.0 : actualLeads[i].toDouble();
+      final pct =
+          targetLeads[i] == 0 ? 0.0 : (actualLeads[i] / targetLeads[i]) * 100.0;
+      return _ZoneRow(zone: zones[i], target: t, actual: a, pct: pct);
     });
+  }
+
+  // Axis label formatter to show "Zone (xx.x%)"
+  ChartAxisLabel _xLabelFormatter(AxisLabelRenderDetails args) {
+    final zone = args.text;
+    final idx = zones.indexOf(zone);
+    if (idx >= 0) {
+      final pct =
+          targetLeads[idx] == 0
+              ? 0
+              : ((actualLeads[idx] / targetLeads[idx]) * 100).toStringAsFixed(
+                1,
+              );
+      return ChartAxisLabel(
+        '$zone ($pct%)',
+        const TextStyle(fontSize: 10, fontWeight: FontWeight.w600),
+      );
+    }
+    return ChartAxisLabel(args.text, const TextStyle(fontSize: 10));
+  }
+
+  // Play a refresh animation: down (to zero) then up (to values)
+  Future<void> _refreshAnimation() async {
+    if (!mounted) return;
+    setState(() => _zeroPhase = true);
+    await Future.delayed(const Duration(milliseconds: 30));
+    _targetCtrl?.animate();
+    _actualCtrl?.animate();
+
+    await Future.delayed(const Duration(milliseconds: 300));
+    if (!mounted) return;
+    setState(() => _zeroPhase = false);
+    // give one frame for rebuild, then animate up
+    await Future.delayed(const Duration(milliseconds: 16));
+    _targetCtrl?.animate();
+    _actualCtrl?.animate();
+  }
+
+  Future<void> _pickDateRange() async {
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2022),
+      lastDate: DateTime(2030),
+      initialDateRange: selectedDateRange,
+    );
+    if (picked != null) {
+      setState(() => selectedDateRange = picked);
+      await _refreshAnimation();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final rows = _buildRows(zeroPhase: _zeroPhase);
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Chart 1"),
+        title: Text(AppText.chart, style: TextStyle(fontFamily: MyFonts.poppins)),
         backgroundColor: AppColor.primaryColor2,
-        iconTheme: const IconThemeData(color: Colors.white),
+        foregroundColor: Colors.white,
+        centerTitle: true,
       ),
       body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: BarChart(
-          BarChartData(
-            barGroups: _generateBarGroups(),
-            titlesData: FlTitlesData(
-              leftTitles: AxisTitles(
-                sideTitles: SideTitles(showTitles: true),
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
+        child: Column(
+          children: [
+            const Text(
+              AppText.zoneWiseLeadsTargetVsActualLeadsGeneratedWith,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 15,
+                fontFamily: MyFonts.poppins,
+                color: Colors.black,
               ),
-              bottomTitles: AxisTitles(
-                sideTitles: SideTitles(
-                  showTitles: true,
-                  getTitlesWidget: (value, meta) {
-                    return Text(
-                      zones[value.toInt()],
-                      style: TextStyle(fontSize: 10, fontFamily: MyFonts.poppins),
-                    );
-                  },
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              AppText.achievementCount0,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                fontFamily: MyFonts.poppins,
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // Calendar + dropdown + Save
+            Row(
+              children: [
+                // Calendar Picker
+                Flexible(
+                  flex: 1,
+                  child: GestureDetector(
+                    onTap: _pickDateRange,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 14,
+                      ),
+                      decoration: BoxDecoration(
+                        border: Border.all(color: Colors.grey.shade400),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.calendar_today,
+                            size: 18,
+                            color: AppColor.primaryColor2,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              selectedDateRange == null
+                                  ? "Select Date"
+                                  : "${selectedDateRange!.start.toString().substring(0, 10)} → ${selectedDateRange!.end.toString().substring(0, 10)}",
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontFamily: MyFonts.poppins,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(width: 12),
+
+                // Dropdown for Source
+                Flexible(
+                  flex: 1,
+                  child: DropdownSearch<String>(
+                    items: sources,
+                    selectedItem: selectedSource,
+                    popupProps: PopupProps.menu(
+                      showSearchBox: true,
+                      searchFieldProps: TextFieldProps(
+                        decoration: InputDecoration(
+                          hintText: "Search Source",
+                          hintStyle: const TextStyle(
+                            fontSize: 14,
+                            color: Colors.grey,
+                            fontFamily: MyFonts.poppins,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                        ),
+                      ),
+                      fit: FlexFit.loose,
+                      constraints: const BoxConstraints(maxHeight: 300),
+                    ),
+                    dropdownDecoratorProps: DropDownDecoratorProps(
+                      dropdownSearchDecoration: InputDecoration(
+                        labelText: "Select Source",
+                        labelStyle: const TextStyle(
+                          fontFamily: MyFonts.poppins,
+                          fontSize: 14,
+                          color: Colors.grey, // Default placeholder color
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 12,
+                        ),
+                      ),
+                    ),
+                    dropdownBuilder: (context, selectedItem) {
+                      return Text(
+                        selectedItem ?? "Select Source",
+                        style: TextStyle(
+                          fontFamily: MyFonts.poppins,
+                          fontSize: 14,
+                          fontWeight:
+                              selectedItem == null
+                                  ? FontWeight.normal
+                                  : FontWeight.w600,
+                          color:
+                              selectedItem == null
+                                  ? Colors.grey
+                                  : Colors
+                                      .black, // Change color after selection
+                        ),
+                      );
+                    },
+                    onChanged: (value) async {
+                      setState(() => selectedSource = value);
+                      await _refreshAnimation();
+                    },
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 14),
+
+            // Chart
+            Expanded(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: SizedBox(
+                  width: 640,
+                  child: SfCartesianChart(
+                    legend: Legend(
+                      isVisible: true,
+                      textStyle: const TextStyle(
+                        fontFamily: MyFonts.poppins,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.black,
+                      ),
+                    ),
+                    tooltipBehavior: TooltipBehavior(
+                      enable: true,
+                      textStyle: const TextStyle(
+                        fontFamily: MyFonts.poppins,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: Colors.white,
+                      ),
+                    ),
+                    primaryXAxis: CategoryAxis(
+                      labelRotation: 315,
+                      labelIntersectAction: AxisLabelIntersectAction.rotate45,
+                      axisLabelFormatter: _xLabelFormatter,
+                      majorGridLines: const MajorGridLines(width: 0),
+                      axisLine: const AxisLine(width: 0.6),
+                      labelStyle: const TextStyle(
+                        fontFamily: MyFonts.poppins,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    primaryYAxis: NumericAxis(
+                      title: AxisTitle(
+                        text: 'Number of Leads',
+                        textStyle: const TextStyle(
+                          fontFamily: MyFonts.poppins,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
+                      majorGridLines: const MajorGridLines(width: 0.5),
+                      axisLine: const AxisLine(width: 0),
+                      labelStyle: const TextStyle(
+                        fontFamily: MyFonts.poppins,
+                        fontSize: 10,
+                      ),
+                    ),
+
+                    series: <CartesianSeries<_ZoneRow, String>>[
+                      ColumnSeries<_ZoneRow, String>(
+                        name: 'Target Leads',
+                        dataSource: rows,
+                        xValueMapper: (r, _) => r.zone,
+                        yValueMapper: (r, _) => r.target,
+                        width: 0.6,
+                        spacing: 0.1,
+                        color: Colors.orange,
+                        borderRadius: BorderRadius.circular(4),
+                        onRendererCreated: (ctrl) => _targetCtrl = ctrl,
+                        animationDuration: 800,
+
+                        // ✅ SHOW LEAD COUNT ON TOP OF BARS
+                        dataLabelSettings: const DataLabelSettings(
+                          isVisible: true,
+                          labelAlignment: ChartDataLabelAlignment.outer,
+                          textStyle: TextStyle(
+                            fontFamily: MyFonts.poppins,
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black,
+                          ),
+                        ),
+                      ),
+                      ColumnSeries<_ZoneRow, String>(
+                        name: 'Actual Leads',
+                        dataSource: rows,
+                        xValueMapper: (r, _) => r.zone,
+                        yValueMapper: (r, _) => r.actual,
+                        width: 0.6,
+                        spacing: 0.1,
+                        color: Colors.deepOrange,
+                        borderRadius: BorderRadius.circular(4),
+                        onRendererCreated: (ctrl) => _actualCtrl = ctrl,
+                        animationDuration: 800,
+
+                        // ✅ SHOW LEAD COUNT ON TOP OF BARS
+                        dataLabelSettings: const DataLabelSettings(
+                          isVisible: true,
+                          labelAlignment: ChartDataLabelAlignment.outer,
+                          textStyle: TextStyle(
+                            fontFamily: MyFonts.poppins,
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-              rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
             ),
-            borderData: FlBorderData(show: true),
-            gridData: FlGridData(show: true),
-          ),
+          ],
         ),
       ),
     );
   }
+}
+
+// simple row model
+class _ZoneRow {
+  final String zone;
+  final double target;
+  final double actual;
+  final double pct;
+  _ZoneRow({
+    required this.zone,
+    required this.target,
+    required this.actual,
+    required this.pct,
+  });
 }
